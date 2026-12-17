@@ -1,185 +1,184 @@
-// Reverse proxy that injects the annotator script into HTML pages
-// Zero external dependencies — uses Node.js built-in http module
-// Communication: HTTP POST (elements → server) + polling (commands ← server)
-
 import http from 'node:http';
+import { randomBytes } from 'node:crypto';
 import { getAnnotatorScript } from './annotator.js';
 
-export function createProxyServer({ proxyPort }) {
-  // Store latest elements from the annotated page
-  let currentElements = [];
-  // Command queue: server → browser
-  let pendingCommands = [];
+const limit = 2 * 1024 * 1024;
+const id = () => randomBytes(18).toString('hex');
 
-  const server = http.createServer((req, res) => {
-    const urlPath = req.url || '/';
+function targetFor(input, port) {
+  const url = new URL(input.includes('://') ? input : 'http://' + input);
+  if (url.protocol !== 'http:' || !['localhost', '127.0.0.1'].includes(url.hostname) ||
+      url.username || url.password || Number(url.port || 80) === port || url.port === '0') {
+    throw new Error('Use a local HTTP app on localhost or 127.0.0.1 with a different port.');
+  }
+  return url;
+}
 
-    // ─── API endpoints (annotator script talks to these) ───
+function validElement(el) {
+  return el && ['name', 'selector', 'source', 'text'].every(key =>
+    typeof el[key] === 'string' && el[key].length <= 4096) &&
+    ['x', 'y', 'w', 'h'].every(key => Number.isFinite(el.rect?.[key]));
+}
 
-    // CORS headers for all API routes
-    if (urlPath.startsWith('/__annotator/')) {
-      res.setHeader('Access-Control-Allow-Origin', '*');
-      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-      if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
+function reject(res, code, message) {
+  res.writeHead(code, { 'content-type': 'text/plain' });
+  res.end(message);
+}
+
+async function api(req, res, session) {
+  if (!session.key || req.headers['x-ui-annotator'] !== session.key) return reject(res, 403, 'Forbidden');
+  res.setHeader('Content-Type', 'application/json');
+  if (req.url === '/__annotator/commands' && req.method === 'GET') {
+    res.end(JSON.stringify(session.queue.splice(0)));
+    return;
+  }
+  if (req.url !== '/__annotator/elements' || req.method !== 'POST') return reject(res, 404, 'Unknown route');
+  const key = session.key;
+  let body = '';
+  req.setEncoding('utf8');
+  try {
+    for await (const chunk of req) {
+      body += chunk;
+      if (body.length > limit) return reject(res, 413, 'Element list too large');
     }
-
-    // Health check
-    if (urlPath === '/__annotator/health') {
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ ok: true, elements: currentElements.length }));
-      return;
+    const elements = JSON.parse(body);
+    if (!Array.isArray(elements) || elements.length > 3000 || !elements.every(validElement)) {
+      return reject(res, 400, 'Invalid elements');
     }
+    if (session.key !== key) return reject(res, 403, 'Preview expired');
+    session.elements = elements;
+    session.revision++;
+    res.end('{"ok":true}');
+  } catch {
+    reject(res, 400, 'Invalid request');
+  }
+}
 
-    // Receive elements from browser
-    if (urlPath === '/__annotator/elements' && req.method === 'POST') {
-      let body = '';
-      req.on('data', c => body += c);
-      req.on('end', () => {
-        try {
-          const data = JSON.parse(body);
-          if (Array.isArray(data)) currentElements = data;
-        } catch(e) {}
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end('{"ok":true}');
-      });
-      return;
+function forward(req, res, session) {
+  const { target, origin } = session;
+  const headers = { ...req.headers, host: target.host, 'accept-encoding': 'identity' };
+  for (const key of ['referer', 'if-none-match', 'if-modified-since', 'range', 'x-ui-annotator',
+    'proxy-authorization', 'connection', 'upgrade']) delete headers[key];
+  if (headers.origin) headers.origin = target.origin;
+
+  // The browser supplies only the path. The destination is pinned by the MCP call.
+  const upstream = http.request({
+    hostname: '127.0.0.1', port: target.port || 80, path: req.url, method: req.method, headers,
+  }, incoming => {
+    const h = { ...incoming.headers };
+    for (const key of Object.keys(h)) {
+      if (key.startsWith('access-control-') || ['connection','transfer-encoding','etag','last-modified',
+        'cache-control','referrer-policy','clear-site-data'].includes(key)) delete h[key];
     }
-
-    // Poll for commands (browser polls this)
-    if (urlPath === '/__annotator/commands' && req.method === 'GET') {
-      const cmds = pendingCommands;
-      pendingCommands = [];
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify(cmds));
-      return;
+    if (h['set-cookie']) {
+      h['set-cookie'] = h['set-cookie'].map(value => value.replace(/;\s*domain\s*=[^;]*/gi, ''));
     }
-
-    // ─── Proxy logic ───
-
-    // Extract target from URL: /localhost:3847/foo → target=http://localhost:3847, path=/foo
-    const match = urlPath.match(/^\/((?:https?:\/\/)?[^/]+)(\/.*)?$/);
-    if (!match) {
-      res.writeHead(200, { 'Content-Type': 'text/html' });
-      res.end(`<!DOCTYPE html>
-<html><body style="font-family:system-ui;padding:40px;max-width:600px;margin:0 auto;color:#333">
-<h2 style="color:#e11d48">UI Annotator</h2>
-<p>Usage: <code style="background:#f1f5f9;padding:2px 6px;border-radius:4px">http://localhost:${proxyPort}/localhost:PORT</code></p>
-<p>Example: <a href="http://localhost:${proxyPort}/localhost:3847">http://localhost:${proxyPort}/localhost:3847</a></p>
-<p style="color:#888;margin-top:20px">Opens your page with hover annotations — works in any browser.</p>
-</body></html>`);
-      return;
-    }
-
-    let targetHost = match[1];
-    const targetPath = match[2] || '/';
-    if (!targetHost.startsWith('http')) targetHost = 'http://' + targetHost;
-
-    let targetUrl;
-    try { targetUrl = new URL(targetPath, targetHost); }
-    catch(e) {
-      res.writeHead(400, { 'Content-Type': 'text/plain' });
-      res.end('Invalid target: ' + targetHost + targetPath);
-      return;
-    }
-
-    // Proxy the request
-    const proxyReq = http.request(targetUrl, {
-      method: req.method,
-      headers: { ...req.headers, host: targetUrl.host },
-    }, (proxyRes) => {
-      const contentType = proxyRes.headers['content-type'] || '';
-      const isHTML = contentType.includes('text/html');
-
-      if (!isHTML) {
-        // Non-HTML: pass through
-        const headers = { ...proxyRes.headers };
-        delete headers['content-security-policy'];
-        res.writeHead(proxyRes.statusCode, headers);
-        proxyRes.pipe(res);
-        return;
+    if (h.location) {
+      try {
+        const location = new URL(h.location, target.origin + req.url);
+        if (location.origin === target.origin) h.location = origin + location.pathname + location.search + location.hash;
+      } catch {
+        delete h.location;
       }
-
-      // HTML: collect body, inject annotation script + rewrite URLs
-      let body = '';
-      proxyRes.setEncoding('utf8');
-      proxyRes.on('data', (chunk) => { body += chunk; });
-      proxyRes.on('end', () => {
-        const script = getAnnotatorScript(proxyPort);
-        const proxyBase = '/' + targetUrl.host;
-
-        // Rewrite absolute paths in HTML attributes: /foo → /host:port/foo
-        // Handles href="/...", src="/...", action="/..."
-        body = body.replace(/((?:href|src|action)\s*=\s*["'])\//g, `$1${proxyBase}/`);
-
-        // Rewrite fetch/XHR calls in inline scripts: fetch("/api → fetch("/host:port/api
-        // Also handles: fetch('/...) and new Request('/...)
-        body = body.replace(/(fetch|Request)\s*\(\s*(['"])\//g, `$1($2${proxyBase}/`);
-
-        // Inject a fetch interceptor script to handle dynamic fetch calls in external JS
-        const fetchInterceptor = `<script data-ui-annotator>
-(function(){
-  var base = '${proxyBase}';
-  var origFetch = window.fetch;
-  window.fetch = function(url, opts) {
-    if (typeof url === 'string' && url.startsWith('/') && !url.startsWith(base)) {
-      url = base + url;
     }
-    return origFetch.call(this, url, opts);
-  };
-  var origXhrOpen = XMLHttpRequest.prototype.open;
-  XMLHttpRequest.prototype.open = function(method, url) {
-    if (typeof url === 'string' && url.startsWith('/') && !url.startsWith(base)) {
-      url = base + url;
+    incoming.on('error', () => res.destroy());
+    if ((req.headers['sec-fetch-dest'] && req.headers['sec-fetch-dest'] !== 'document') ||
+        !/^text\/html\b/i.test(h['content-type'] || '') || req.method === 'HEAD' ||
+        (h['content-encoding'] && h['content-encoding'] !== 'identity')) {
+      res.writeHead(incoming.statusCode, h);
+      incoming.pipe(res);
+      return;
     }
-    return origXhrOpen.apply(this, [method, url, ...Array.prototype.slice.call(arguments, 2)]);
-  };
-})();
-</script>`;
-
-        // Inject fetch interceptor right after <head> (before any scripts)
-        if (body.includes('<head>')) {
-          body = body.replace('<head>', '<head>' + fetchInterceptor);
-        } else if (/<head[^>]*>/.test(body)) {
-          body = body.replace(/<head[^>]*>/, '$&' + fetchInterceptor);
-        } else {
-          body = fetchInterceptor + body;
-        }
-
-        // Inject annotation script before </body> or at end
-        if (body.includes('</body>')) {
-          body = body.replace('</body>', script + '</body>');
-        } else {
-          body += script;
-        }
-
-        const headers = { ...proxyRes.headers };
-        delete headers['content-security-policy'];
-        delete headers['content-length'];
-        headers['content-type'] = 'text/html; charset=utf-8';
-
-        res.writeHead(proxyRes.statusCode, headers);
-        res.end(body);
-      });
+    let html = '';
+    incoming.setEncoding('utf8');
+    incoming.on('data', chunk => {
+      html += chunk;
+      if (html.length > 8 * 1024 * 1024) {
+        reject(res, 502, 'Preview HTML exceeds 8 MiB');
+        incoming.destroy();
+      }
     });
-
-    proxyReq.on('error', (e) => {
-      res.writeHead(502, { 'Content-Type': 'text/plain' });
-      res.end('Proxy error: ' + e.message + '\nTarget: ' + targetUrl.href);
+    incoming.on('end', () => {
+      // A navigation or reload retires the previous document's command channel.
+      session.key = id();
+      session.queue.length = 0;
+      session.elements = [];
+      const script = getAnnotatorScript(session.key);
+      const end = html.search(/<\/body\s*>/i);
+      html = end < 0 ? html + script : html.slice(0, end) + script + html.slice(end);
+      delete h['content-length'];
+      h['content-type'] = 'text/html; charset=utf-8';
+      res.writeHead(incoming.statusCode, h);
+      res.end(html);
     });
-
-    req.pipe(proxyReq);
   });
+  upstream.setTimeout(30000, () => upstream.destroy());
+  upstream.on('error', () => {
+    if (!res.headersSent) reject(res, 502, 'Local app unavailable');
+    else res.destroy();
+  });
+  res.on('close', () => upstream.destroy());
+  req.on('error', () => upstream.destroy());
+  req.pipe(upstream);
+}
 
+export function createProxyServer() {
+  let active;
+  const server = http.createServer((req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    const session = active;
+    if (!session || req.headers.host !== session.host) return reject(res, 403, 'Use the latest preview URL');
+    if ((req.headers.origin && req.headers.origin !== session.origin) ||
+        !['none', 'same-origin', undefined].includes(req.headers['sec-fetch-site']) ||
+        req.headers['service-worker']) return reject(res, 403, 'Open the preview directly');
+    if (!req.url.startsWith('/') || req.url.startsWith('//') || req.url.includes('\\')) {
+      return reject(res, 400, 'Invalid path');
+    }
+    if (req.url.startsWith('/__annotator/')) return api(req, res, session);
+    forward(req, res, session);
+  });
+  function enqueue(type, name) {
+    if (!active) throw new Error('Call annotate first.');
+    if (active.queue.length >= 64) throw new Error('Open the preview before sending more commands.');
+    active.queue.push({ type, name });
+  }
   return {
     server,
-    getElements: () => currentElements,
-    highlight: (name) => { pendingCommands.push({ type: 'highlight', name }); },
-    rescan: () => { pendingCommands.push({ type: 'scan' }); },
-    inspectOn: () => { pendingCommands.push({ type: 'inspect_on' }); },
-    inspectOff: () => { pendingCommands.push({ type: 'inspect_off' }); },
-    listen: (port) => new Promise((resolve) => {
-      server.listen(port, () => resolve(port));
+    open(input) {
+      const port = server.address().port;
+      const target = targetFor(input, port);
+      const host = id() + '.localhost:' + port;
+      const origin = 'http://' + host;
+      active = { host, origin, target, key: null, queue: [], elements: [], revision: 0 };
+      return origin + target.pathname + target.search + target.hash;
+    },
+    getElements: () => active?.elements ?? [],
+    highlight(name) {
+      const matches = active?.elements.filter(el => el.name === name || el.selector === name) ?? [];
+      if (matches.length !== 1) throw new Error('Use get_elements and choose a unique selector.');
+      enqueue('highlight', matches[0].selector);
+    },
+    async rescan() {
+      const session = active;
+      enqueue('scan');
+      const before = session.revision;
+      const key = session.key;
+      for (let i = 0; i < 30; i++) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+        if (session !== active || session.key !== key) break;
+        if (session.revision > before) return session.elements.length;
+      }
+      throw new Error('No new scan received. Open the latest preview and retry.');
+    },
+    inspectOn: () => enqueue('inspect_on'),
+    inspectOff: () => enqueue('inspect_off'),
+    listen: port => new Promise((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(port, '127.0.0.1', () => {
+        server.off('error', reject);
+        resolve(server.address().port);
+      });
     }),
   };
 }

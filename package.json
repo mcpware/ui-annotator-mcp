@@ -1,33 +1,34 @@
 {
   "name": "@mcpware/ui-annotator",
-  "version": "0.1.6",
-  "description": "MCP server that annotates any web page with hover labels — zero extensions, any browser",
+  "version": "0.2.0",
+  "description": "Point out UI elements to Claude Code or Codex and have AI highlight them back. Free MCP server for precise frontend edits without a browser extension.",
   "type": "module",
   "bin": {
     "ui-annotator": "./src/index.js"
   },
   "scripts": {
     "start": "node src/index.js",
-    "dev": "node --watch src/index.js"
+    "dev": "node --watch src/index.js",
+    "test": "node --test tests/*.test.js"
   },
   "keywords": [
     "mcp",
     "mcp-server",
+    "model-context-protocol",
+    "claude-code",
+    "codex",
+    "codex-cli",
+    "vibe-coding",
+    "frontend-development",
+    "ui-annotation",
     "ui-annotator",
-    "ui-inspector",
-    "element-inspector",
+    "visual-feedback",
+    "element-picker",
+    "css-selector",
     "dom-inspector",
-    "hover-labels",
-    "ui-labels",
-    "design-feedback",
-    "web-inspector",
-    "hover-annotation",
-    "accessibility",
-    "reverse-proxy",
-    "browser",
-    "frontend",
-    "claude",
-    "model-context-protocol"
+    "developer-tools",
+    "web-design",
+    "reverse-proxy"
   ],
   "mcpName": "io.github.mcpware/ui-annotator-mcp",
   "author": "mcpware",
@@ -40,7 +41,20 @@
     "url": "https://github.com/mcpware/ui-annotator-mcp"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.27.1",
-    "zod": "^3.23.0"
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0"
+  },
+  "files": [
+    "src/",
+    "server.json",
+    "README.zh-HK.md",
+    "SECURITY.md",
+    "docs/SPEC.md"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
   }
 }

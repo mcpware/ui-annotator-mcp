@@ -1,7 +1,9 @@
 {
-  "name": "UI Annotator",
-  "version": "0.1.6",
-  "description": "MCP server that annotates any web page with hover labels for AI assistants.",
-  "author": "mcpware",
+  "name": "ui-annotator",
+  "version": "0.2.0",
+  "description": "Point out UI elements to Claude Code or Codex and have AI highlight them back. Free MCP server for precise frontend edits without a browser extension.",
+  "author": {
+    "name": "mcpware"
+  },
   "homepage": "https://github.com/mcpware/ui-annotator-mcp"
 }

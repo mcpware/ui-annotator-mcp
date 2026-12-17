@@ -1,87 +1,69 @@
 # UI Annotator MCP
 
-[![npm version](https://img.shields.io/npm/v/@mcpware/ui-annotator)](https://www.npmjs.com/package/@mcpware/ui-annotator)
-[![license](https://img.shields.io/github/license/mcpware/ui-annotator-mcp)](LICENSE)
-[![GitHub stars](https://img.shields.io/github/stars/mcpware/ui-annotator-mcp?style=social)](https://github.com/mcpware/ui-annotator-mcp)
-[![GitHub forks](https://img.shields.io/github/forks/mcpware/ui-annotator-mcp?style=social)](https://github.com/mcpware/ui-annotator-mcp/fork)
+**用 Claude Code 或者 Codex 改網頁，指畀 AI 睇你想改邊個位。**
 
-[English](README.md) | **廣東話**
+[English](README.md) · 廣東話 · [npm](https://www.npmjs.com/package/@mcpware/ui-annotator) · [MIT 授權](LICENSE)
 
-**Hover 任何 element 就睇到佢叫咩名 — 任何 browser，零 extension。**
+假設設定頁有三粒「編輯」掣，你淨係想郁電郵地址隔籬嗰粒。將滑鼠移過去，就睇到佢叫咩名。你可以叫 AI 先圈返出嚟畀你睇。
 
-一個 MCP server，幫任何網頁加上互動式 hover 標註。開個 proxy URL，hover 任何 element，即刻見到佢個名。同你嘅 AI 助手講「將 `sidebar` 整闊啲」— 佢即刻知你講邊個。
+> 幫我標示一下 `edit-email`，我想確認係咪嗰粒掣。
 
-![Demo](docs/demo.gif)
+見到啱嗰粒掣閃一閃，再講你想點改就得。
 
-## 點解要用
+> 將粒掣搬到電郵地址右邊，中間隔 8 px。另外兩粒掣唔好郁。
 
-大幅提升 AI 驅動嘅 UI 設計流程。痛點：同 AI 講「將嗰個 button 搬去 search bar 隔離」從來都唔 work，因為 AI 睇唔到你個頁面。UI Annotator 解決呢個問題 — hover 任何 element 就會顯示佢嘅 component 名。而家你講「將 `SearchButton` 搬去 `NavBar` 下面」，Claude 即刻改啱嘅 component。唔使 browser extension，任何 framework 都 work。成個 workflow 變成：開頁面 → hover 搵到 element 名 → 用真實 component 名描述改動 → Claude 改 → refresh 再嚟。將一個令人沮喪嘅來回過程變成流暢嘅設計循環。
+UI Annotator 幫你同 AI 認清楚講緊邊個元件，改檔案就由你嘅 coding assistant 負責。平時用開 terminal 寫嘢，可以繼續用自己嘅瀏覽器，唔使裝 extension、改 app 嘅程式碼或者訂閱指定 IDE。
 
-## 問題
+![喺本機網頁顯示元件名稱同 Inspect 工具列](https://raw.githubusercontent.com/mcpware/ui-annotator-mcp/main/docs/demo.gif)
 
-同 AI coding 助手改 UI 嘅時候，最難嗰part唔係改 code — 而係**形容你想改邊個 element**。
+## 駁去 Claude Code 或 Codex CLI
 
-> 「左邊嗰個嘢...第二行...唔係，有個 icon 嗰個...」
+先裝好 Node.js 22.12 或以上版本，喺本機開好你個網站，再揀返你用緊嗰個工具。
 
-你唔知佢叫咩名。AI 唔知你指緊邊個。你浪費時間喺溝通上而唔係 shipping。
+**Claude Code**
 
-## 解決方案
-
-用 annotator proxy 開你個 page。Hover 任何 element — 即刻見到佢個名、CSS selector、尺寸。而家你同 AI 講同一種語言。
-
-```bash
-# Add 落 Claude Code
-claude mcp add ui-annotator -- npx @mcpware/ui-annotator
-
-# 開任何 browser
-# http://localhost:7077/localhost:YOUR_PORT
+```sh
+claude mcp add ui-annotator -- npx -y @mcpware/ui-annotator@latest
 ```
 
-**搞掂。** 零 extension。零 code 改動。零 setup。Chrome、Firefox、Safari、Edge — 任何 browser 都得。
+**Codex CLI**
 
-## 功能
+```sh
+codex mcp add ui-annotator -- npx -y @mcpware/ui-annotator@latest
+```
 
-### Hover 標註
-Hover 任何 element 睇到：
-- **Element 名**（粉紅色）— 人類可讀嘅識別名
-- **CSS selector**（等寬字）— 技術參考
-- **內容預覽** — element 入面嘅文字
-- **尺寸** — 闊 × 高 (px)
+1. 開個新對話，同 AI 講「用 UI Annotator 開 http://localhost:3000/settings」。記得換成你個網站嘅本機網址。
+2. 開 AI 畀你嘅預覽連結，保留呢個分頁。原本嗰頁唔會有標籤。
+3. 滑鼠移到元件上面，就見到個名、CSS selector 同尺寸。撳 **Inspect** 再撳個元件就可以複製個名。同名時會自動複製獨立嘅 selector。想正常操作個網站就關返 Inspect。
+4. 叫 AI 標示個元件畀你確認。如果有幾粒掣同名，就用個名下面嗰行 CSS selector。
 
-### Inspect Mode
-撳 toolbar 嘅 **Inspect** 掣：
-- Click 任何 element → **複製佢個名去 clipboard**
-- 所有頁面互動暫停（click 唔會觸發按鈕/link）
-- 再撳 Inspect 返回正常模式
+其他 MCP client 可以用 stdio，指令填 `npx`，參數填 `["-y", "@mcpware/ui-annotator@latest"]`。
 
-### MCP 工具
-| 工具 | 做咩 |
-|------|------|
-| `annotate(url)` | 回傳 proxy URL 畀用戶喺任何 browser 開 |
-| `get_elements()` | 回傳所有偵測到嘅 UI elements（名、selector、位置） |
-| `highlight_element(name)` | 閃爍特定 element 畀用戶確認 |
-| `rescan_elements()` | 頁面改咗之後強制重新掃描 DOM |
-| `inspect_mode(enabled)` | 遠程切換 inspect mode |
+### 自己試用
 
-## 點解唔直接用 DevTools？
+```sh
+npx -y @mcpware/ui-annotator@latest --url http://localhost:3000/settings
+```
 
-| | DevTools | UI Annotator |
-|---|---|---|
-| **對象** | 識 DOM 嘅 frontend dev | 任何人 — QA、PM、設計師、junior |
-| **學習成本** | 要識 DOM tree、CSS selector、box model | Hover 就睇到 — 零學習 |
-| **溝通** | 「`div.flex.gap-4` 入面第二個 child 嗰個...」 | 「個 `sidebar`」 |
-| **AI 整合** | 冇 — AI 睇唔到你 inspect 緊咩 | MCP — AI 見到同你一樣嘅 element 名 |
+開 terminal 顯示嘅連結就可以睇同複製標籤。撳 Ctrl+C 結束。呢個模式唔使接 AI。
 
-**DevTools 係做 debugging 嘅。** UI Annotator 係做**溝通**嘅 — 畀人同 AI 有共同嘅 UI 詞彙。
+## AI 睇到啲咩
 
-## 更多 @mcpware 產品
+本機嘅 reverse proxy 會喺瀏覽器收到嘅 HTML 加入工具列。網頁會將元件清單傳返畀本機 MCP server，亦會定時查有冇新指令。標籤係根據畫面上嘅網頁內容產生，未必同程式碼入面嘅 component 名一樣。
 
-| 產品 | 做咩 | 安裝 |
-|------|------|------|
-| **[Pagecast](https://github.com/mcpware/pagecast)** | 錄低任何 browser page 做 GIF 或影片 | `npx @mcpware/pagecast` |
-| **[Claude Code Organizer](https://github.com/mcpware/claude-code-organizer)** | 視覺化 dashboard 管理 memories、skills、MCP servers | `npx @mcpware/claude-code-organizer` |
-| **[Instagram MCP](https://github.com/mcpware/instagram-mcp)** | 23 個 Instagram Graph API 工具 | `npx @mcpware/instagram-mcp` |
+| 工具 | 用途 |
+| --- | --- |
+| `annotate(url)` | 開新預覽，舊連結隨即失效。 |
+| `get_elements()` | 列出搵到嘅元件名稱、selector、部分文字、位置同尺寸。 |
+| `highlight_element(name)` | 用名稱或者 selector 搵出元件，框住佢閃一閃。 |
+| `inspect_mode(enabled)` | 開關點擊複製模式。 |
+| `rescan_elements()` | 版面改咗之後重新掃描。 |
 
-## 授權
+## 0.2 版預覽注意事項
 
-MIT
+- 只用自己信任嘅本機 HTTP 網站，網址用 `localhost` 或者 `127.0.0.1`。請用測試資料，MCP 傳返嘅網頁文字可能會交畀模型供應商。
+- 每次預覽都有獨立嘅 `*.localhost` 臨時網址。就算用 `UI_ANNOTATOR_PORT` 指定咗埠號，都要開新連結。舊版 `localhost:7077/localhost:3000` 呢類網址已經停用。
+- 每個預覽只開一個分頁。連結失效就再叫 AI 用 `annotate` 開過。開到原本網站但開唔到預覽，就檢查瀏覽器係咪將 `*.localhost` 解析去本機。
+- 網站嘅 Content Security Policy 可能會阻止工具列載入。用 WebSocket 自動更新畫面、跨網站 iframe 同登入功能亦可能受影響。改完版面可以手動重新整理。
+
+[報告保安問題](SECURITY.md) · [技術說明](docs/SPEC.md) · [MCPware 其他工具](https://github.com/mcpware)

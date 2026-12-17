@@ -1,33 +1,43 @@
 // Client-side annotation script — injected into proxied pages
 // Uses HTTP polling to communicate with MCP server (no WebSocket = more stable)
 
-export function getAnnotatorScript(serverPort) {
+export function getAnnotatorScript(sessionKey) {
   return `
 <script data-ui-annotator>
 (function() {
   if (window.__uiAnnotator) return;
   window.__uiAnnotator = true;
 
-  const SERVER = 'http://localhost:${serverPort}';
+  const SERVER = location.origin;
+  const headers = { 'X-UI-Annotator': '${sessionKey}' };
+  let infoByElement = new WeakMap();
   let elements = [];
   let inspectMode = false;
-  let hoveredInfo = null; // currently hovered element info
 
   // ─── Send elements to server via POST ───
   function sendElements() {
+    if (stopped) return;
     try {
       fetch(SERVER + '/__annotator/elements', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { ...headers, 'Content-Type': 'application/json' },
         body: JSON.stringify(elements),
       }).catch(() => {});
     } catch(e) {}
   }
 
   // ─── Poll for commands from server ───
+  let stopped = false;
   function pollCommands() {
-    fetch(SERVER + '/__annotator/commands')
-      .then(r => r.json())
+    fetch(SERVER + '/__annotator/commands', {headers})
+      .then(r => {
+        if (r.status === 403) {
+          stopped = true;
+          subtitle.textContent = 'Preview expired. Open the latest link.';
+          return [];
+        }
+        return r.json();
+      })
       .then(cmds => {
         for (const cmd of cmds) {
           if (cmd.type === 'highlight') highlightByName(cmd.name);
@@ -37,12 +47,14 @@ export function getAnnotatorScript(serverPort) {
         }
       })
       .catch(() => {})
-      .finally(() => setTimeout(pollCommands, 1000));
+      .finally(() => { if (!stopped) setTimeout(pollCommands, 750); });
   }
 
   // ─── Element scanning ───
   function scanElements() {
     elements = [];
+    infoByElement = new WeakMap();
+    curEl = null;
     const seen = new Set();
 
     // Semantic elements
@@ -77,27 +89,41 @@ export function getAnnotatorScript(serverPort) {
   function addElement(el, name, source, seen) {
     const rect = el.getBoundingClientRect();
     if (rect.width < 5 || rect.height < 5) return;
-    const key = name + '|' + Math.round(rect.left) + '|' + Math.round(rect.top);
+    const key = el;
+    if (elements.length >= 3000) return;
     if (seen.has(key)) return;
     seen.add(key);
 
-    elements.push({
-      name: name,
+    const info = {
+      name: name.slice(0, 120),
       source: source,
       tag: el.tagName.toLowerCase(),
       selector: getSelector(el),
       rect: { x: Math.round(rect.left), y: Math.round(rect.top), w: Math.round(rect.width), h: Math.round(rect.height) },
       text: (el.textContent || '').trim().slice(0, 80),
       childCount: el.children.length
-    });
+    };
+    elements.push(info);
+    infoByElement.set(el, info);
   }
 
   function getSelector(el) {
-    if (el.id) return '#' + CSS.escape(el.id);
-    const cls = el.className && typeof el.className === 'string'
-      ? '.' + el.className.trim().split(/\\s+/).slice(0, 2).join('.')
-      : '';
-    return el.tagName.toLowerCase() + cls;
+    const path = [];
+    for (let node = el; node; node = node.parentElement) {
+      if (node.id) {
+        const id = '#' + CSS.escape(node.id);
+        if (document.querySelectorAll(id).length === 1) {
+          path.unshift(id);
+          break;
+        }
+      }
+      let index = 1;
+      for (let sib = node.previousElementSibling; sib; sib = sib.previousElementSibling) {
+        if (sib.localName === node.localName) index++;
+      }
+      path.unshift(CSS.escape(node.localName) + ':nth-of-type(' + index + ')');
+    }
+    return path.join(' > ');
   }
 
   // ─── Toolbar ───
@@ -233,12 +259,7 @@ export function getAnnotatorScript(serverPort) {
     let target = el;
     while (target && target !== document.body) {
       if (target.hasAttribute('data-ui-annotator')) { target = target.parentElement; continue; }
-      const rect = target.getBoundingClientRect();
-      const match = elements.find(e =>
-        Math.abs(e.rect.x - Math.round(rect.left)) < 3 &&
-        Math.abs(e.rect.y - Math.round(rect.top)) < 3 &&
-        Math.abs(e.rect.w - Math.round(rect.width)) < 3
-      );
+      const match = infoByElement.get(target);
       if (match) return { el: target, info: match };
       target = target.parentElement;
     }
@@ -250,10 +271,9 @@ export function getAnnotatorScript(serverPort) {
     if (!el || el.closest('[data-ui-annotator]')) return;
 
     const result = findElementInfo(el);
-    if (!result) { overlay.style.display = 'none'; tip.style.display = 'none'; curEl = null; hoveredInfo = null; return; }
+    if (!result) { overlay.style.display = 'none'; tip.style.display = 'none'; curEl = null; return; }
     if (result.el === curEl) return;
     curEl = result.el;
-    hoveredInfo = result.info;
 
     const rect = result.el.getBoundingClientRect();
     const br = getComputedStyle(result.el).borderRadius || '0';
@@ -310,7 +330,7 @@ export function getAnnotatorScript(serverPort) {
     overlay.style.display = 'none';
     tip.style.display = 'none';
     curEl = null;
-    hoveredInfo = null;
+
   });
 
   // ─── Inspect mode: click to copy ───
@@ -322,21 +342,13 @@ export function getAnnotatorScript(serverPort) {
     e.stopPropagation();
     e.stopImmediatePropagation();
 
-    if (hoveredInfo) {
-      navigator.clipboard.writeText(hoveredInfo.name).then(() => {
-        showCopied(hoveredInfo.name);
-      }).catch(() => {
-        // Fallback for non-HTTPS
-        const ta = document.createElement('textarea');
-        ta.value = hoveredInfo.name;
-        ta.style.cssText = 'position:fixed;opacity:0';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        ta.remove();
-        showCopied(hoveredInfo.name);
-      });
-    }
+    const result = findElementInfo(e.target);
+    if (!result) return;
+    const {name, selector} = result.info;
+    const value = elements.filter(el => el.name === name).length > 1 ? selector : name;
+    Promise.resolve().then(() => navigator.clipboard.writeText(value))
+      .then(() => showCopied(value))
+      .catch(() => { subtitle.textContent = 'Copy manually: ' + value; });
   }, true); // capture phase — intercept before page handlers
 
   function escHtml(s) {
@@ -345,7 +357,7 @@ export function getAnnotatorScript(serverPort) {
 
   // ─── Highlight (called from server command) ───
   function highlightByName(name) {
-    const match = elements.find(e => e.name === name || e.selector === name);
+    const match = elements.find(e => e.selector === name);
     if (!match) return;
     const el = document.querySelector(match.selector);
     if (!el) return;
@@ -364,11 +376,13 @@ export function getAnnotatorScript(serverPort) {
 
   // ─── Auto-rescan on DOM changes ───
   let scanTimer = null;
-  const observer = new MutationObserver(() => {
+  const observer = new MutationObserver(records => {
+    if (records.every(r => r.target.closest?.('[data-ui-annotator]') ||
+        (r.type === 'childList' && [...r.addedNodes, ...r.removedNodes].every(n => n.matches?.('[data-ui-annotator]'))))) return;
     clearTimeout(scanTimer);
     scanTimer = setTimeout(() => { scanElements(); sendElements(); }, 300);
   });
-  observer.observe(document.body, { childList: true, subtree: true });
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['id', 'class', 'aria-label', 'hidden'] });
 
   // Init
   scanElements();
@@ -376,7 +390,14 @@ export function getAnnotatorScript(serverPort) {
   pollCommands();
 
   // Rescan on resize
-  window.addEventListener('resize', () => { scanElements(); sendElements(); });
+  function refresh() {
+    overlay.style.display = tip.style.display = 'none';
+    curEl = null;
+    clearTimeout(scanTimer);
+    scanTimer = setTimeout(() => { scanElements(); sendElements(); }, 150);
+  }
+  window.addEventListener('resize', refresh);
+  window.addEventListener('scroll', refresh, true);
 })();
 </script>`;
 }

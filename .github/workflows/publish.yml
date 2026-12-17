@@ -13,9 +13,11 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version: 24
           registry-url: https://registry.npmjs.org
       - run: npm ci
+      - run: npm test
+      - run: npm pack --dry-run
       - name: Check if version already published
         id: check
         run: |
@@ -40,7 +42,9 @@ jobs:
           generate_release_notes: true
       - name: Install mcp-publisher
         run: |
-          curl -L "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" | tar xz mcp-publisher
+          curl -fsSL --retry 3 https://github.com/modelcontextprotocol/registry/releases/download/v1.8.34/mcp-publisher_linux_amd64.tar.gz -o publisher.tgz
+          echo '30151c42b54148b753b35822aad96b3c408455adbd253a88a41acf94b00a8692  publisher.tgz' | sha256sum -c -
+          tar xzf publisher.tgz mcp-publisher
       - name: Authenticate to MCP Registry (OIDC)
         run: ./mcp-publisher login github-oidc
       - name: Publish to MCP Registry

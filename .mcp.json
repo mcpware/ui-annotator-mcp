@@ -2,7 +2,7 @@
   "mcpServers": {
     "ui-annotator": {
       "command": "npx",
-      "args": ["-y", "@mcpware/ui-annotator"]
+      "args": ["-y", "@mcpware/ui-annotator@^0.2.0"]
     }
   }
 }
