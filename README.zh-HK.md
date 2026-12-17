@@ -1,18 +1,18 @@
 # UI Annotator MCP
 
-**用 Claude Code 或者 Codex 改網頁，指畀 AI 睇你想改邊個位。**
-
 [English](README.md) · 廣東話 · [v0.2.0](https://github.com/mcpware/ui-annotator-mcp/tree/v0.2.0) · [MIT 授權](LICENSE)
 
-假設設定頁有三粒「編輯」掣，你淨係想郁電郵地址隔籬嗰粒。將滑鼠移過去，就睇到佢叫咩名。你可以叫 AI 先圈返出嚟畀你睇。
+UI Annotator 係一個 MCP server。你喺瀏覽器揀出想改嘅網頁元件，複製個名貼去 Claude Code 或者 Codex，就可以叫 AI 喺預覽頁框返個元件畀你睇。睇啱咗先叫佢改程式碼。
 
-> 幫我標示一下 `edit-email`，我想確認係咪嗰粒掣。
+例如設定頁有三粒「編輯」掣，你想將其中一粒移近電郵地址少少。喺預覽頁開 **Inspect**，撳電郵地址隔籬嗰粒掣。假設複製到嘅名係 `edit-email`，你可以咁同 AI 講。
 
-見到啱嗰粒掣閃一閃，再講你想點改就得。
+> 幫我框住 `edit-email` 畀我睇下先
 
-> 將電郵地址同粒掣之間嘅距離收窄到 8 px。另外兩粒掣唔好郁。
+見到電郵地址隔籬嗰粒掣閃一閃，就可以叫佢改。
 
-UI Annotator 幫你同 AI 認清楚講緊邊個元件，改檔案就由你嘅 coding assistant 負責。平時用開 terminal 寫嘢，可以繼續用自己嘅瀏覽器，唔使裝 extension、改 app 嘅程式碼或者訂閱指定 IDE。
+> 將粒掣移近電郵地址，留返 8 px 空位就得。另外兩粒唔使郁。
+
+用返平時嘅瀏覽器同 terminal 就得，唔使裝 extension，亦唔使喺個 project 加 library 或者買指定嘅 IDE。
 
 ![喺本機網頁顯示元件名稱同 Inspect 工具列](https://raw.githubusercontent.com/mcpware/ui-annotator-mcp/main/docs/demo.gif)
 
@@ -34,12 +34,15 @@ claude mcp add ui-annotator -- npx -y https://github.com/mcpware/ui-annotator-mc
 codex mcp add ui-annotator -- npx -y https://github.com/mcpware/ui-annotator-mcp/archive/refs/tags/v0.2.0.tar.gz
 ```
 
-1. 開個新對話，同 AI 講「用 UI Annotator 開 http://localhost:3000/settings」。記得換成你個網站嘅本機網址。
-2. 開 AI 畀你嘅預覽連結，保留呢個分頁。原本嗰頁唔會有標籤。
-3. 滑鼠移到元件上面，就見到個名、CSS selector 同尺寸。撳 **Inspect** 再撳個元件就可以複製個名。同名時會自動複製獨立嘅 selector。想正常操作個網站就關返 Inspect。
-4. 叫 AI 標示個元件畀你確認。如果有幾粒掣同名，就用個名下面嗰行 CSS selector。
-
 其他 MCP client 可以用 stdio，指令填 `npx`，參數填 `["-y", "https://github.com/mcpware/ui-annotator-mcp/archive/refs/tags/v0.2.0.tar.gz"]`。
+
+### 喺預覽頁揀元件
+
+1. 開個新對話，同 AI 講「用 UI Annotator 開 `http://localhost:3000/settings`」。將例子入面嘅網址換成你自己嘅本機網址。
+2. 開 AI 畀你嘅預覽連結，留住呢個分頁。標籤只會喺預覽頁出現。
+3. 將滑鼠移到想改嘅位置，就會見到元件嘅名、尺寸同 CSS selector。瀏覽器靠呢個 selector 喺網頁搵返個元件。
+4. 開 **Inspect**，撳一下個元件就會複製個名。如果有幾個元件同名，工具會自動複製 CSS selector，咁 AI 就知你揀咗邊個。
+5. 將複製到嘅內容貼去對話，叫 AI 框返個元件畀你睇。關返 **Inspect** 就可以照平時咁用個網頁。
 
 ### 自己試用
 
@@ -51,7 +54,9 @@ npx -y https://github.com/mcpware/ui-annotator-mcp/archive/refs/tags/v0.2.0.tar.
 
 ## AI 睇到啲咩
 
-本機嘅 reverse proxy 會喺瀏覽器收到嘅 HTML 加入工具列。網頁會將元件清單傳返畀本機 MCP server，亦會定時查有冇新指令。標籤係根據畫面上嘅網頁內容產生，未必同程式碼入面嘅 component 名一樣。
+UI Annotator 會睇瀏覽器顯示緊嘅網頁。例如 `edit-email` 可能係粒掣嘅 HTML id，未必同程式碼入面嘅 component 同名。
+
+UI Annotator 會喺你部機開一個 reverse proxy，喺瀏覽器收到 HTML 之前加埋工具列。預覽頁會將元件清單傳畀本機嘅 MCP server，亦會定時檢查有冇新指令，例如 `highlight_element` 會框住你揀嗰粒掣。
 
 | 工具 | 用途 |
 | --- | --- |

@@ -1,18 +1,18 @@
 # UI Annotator MCP
 
-**Point out exactly what to change on a web page with Claude Code or Codex.**
-
 [English](README.md) · [廣東話](https://github.com/mcpware/ui-annotator-mcp/blob/main/README.zh-HK.md) · [v0.2.0](https://github.com/mcpware/ui-annotator-mcp/tree/v0.2.0) · [MIT license](https://github.com/mcpware/ui-annotator-mcp/blob/main/LICENSE)
 
-Say your settings page has three **Edit** buttons. You want to move the one beside your email address. Hover over it to see its name, then ask your coding assistant to highlight it back to you.
+UI Annotator is an MCP server for Claude Code and Codex. It lets you pick the part of a local web page you want to change. Copy the element’s name into the chat and your assistant can highlight it in your browser. You can check it’s the right one before asking the assistant to edit your code.
 
-> Highlight `edit-email` so I can check you’ve got the right button.
+For example, your settings page has three **Edit** buttons. You want to move one a little closer to the email address. Turn on **Inspect** in the preview and click the button beside the email address. Say the name you copied is `edit-email`. Paste it into the chat like this.
 
-Once you see the right button flash, you can be specific about the layout.
+> Can you highlight `edit-email` first?
 
-> Reduce the gap between the email address and the button to 8 px. Keep the other two buttons where they are.
+When you see that button flash, tell your assistant how you want it to look.
 
-UI Annotator gives you and your assistant a shared way to identify elements. Your coding assistant edits the files. You can keep using your terminal and browser without installing a browser extension, adding a library to your app or paying for a particular IDE.
+> Move it closer to the email address, leave 8 px between them. Keep the other two buttons where they are.
+
+You can use your usual browser and terminal. You don’t need a browser extension, a library in your app or a paid IDE.
 
 ![Hover labels and the Inspect toolbar on a local web page](https://raw.githubusercontent.com/mcpware/ui-annotator-mcp/main/docs/demo.gif)
 
@@ -34,12 +34,15 @@ claude mcp add ui-annotator -- npx -y https://github.com/mcpware/ui-annotator-mc
 codex mcp add ui-annotator -- npx -y https://github.com/mcpware/ui-annotator-mcp/archive/refs/tags/v0.2.0.tar.gz
 ```
 
-1. Start a new chat and ask: “Use UI Annotator to open http://localhost:3000/settings.” Replace that address with your local page.
-2. Open the preview link the assistant returns. Keep that tab open. The original tab won’t have labels.
-3. Hover over an element to see its name, CSS selector and size. Turn on **Inspect** and click to copy its name or, for duplicate names, its unique selector. Turn Inspect off to use the page normally.
-4. Ask the assistant to highlight the element before editing. If two buttons have the same name, use the CSS selector shown under the name.
-
 For other MCP clients, set the stdio command to `npx` and the arguments to `["-y", "https://github.com/mcpware/ui-annotator-mcp/archive/refs/tags/v0.2.0.tar.gz"]`.
+
+### Pick an element in the preview
+
+1. Start a new chat and ask “Use UI Annotator to open `http://localhost:3000/settings`.” Use your own local URL here.
+2. Open the preview link your assistant gives you and keep that tab open. The labels only appear in the preview.
+3. Hover over the part you want to change. You’ll see its name, size and CSS selector. The selector tells the browser how to find that element on the page.
+4. Turn on **Inspect** and click the element to copy its name. If several elements share a name, Inspect copies the CSS selector instead so your assistant can tell them apart.
+5. Paste what you copied into the chat and ask your assistant to highlight it. Turn off **Inspect** when you want to click around the page again.
 
 ### Try the labels without an AI assistant
 
@@ -51,7 +54,9 @@ Open the printed link. Press Ctrl+C to stop the preview. This mode lets you insp
 
 ## What the assistant can see
 
-A local reverse proxy adds the toolbar to the HTML your browser receives. The page sends an element list to the local MCP server and polls it for commands. Labels come from the rendered page, so a label may differ from the component name in your source code.
+UI Annotator reads the page as it appears in your browser. A label like `edit-email` might come from an HTML id, so it can be different from the component name in your code.
+
+A local reverse proxy adds the toolbar to the HTML on its way to your browser. The preview sends the list of elements to the MCP server on your computer and checks for commands like `highlight_element`.
 
 | MCP tool | What it does |
 | --- | --- |
