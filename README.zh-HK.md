@@ -2,15 +2,17 @@
 
 [English](README.md) · 廣東話 · [v0.2.0](https://github.com/mcpware/ui-annotator-mcp/tree/v0.2.0) · [MIT 授權](LICENSE)
 
-UI Annotator 係一個 MCP server。你喺瀏覽器揀出想改嘅網頁元件，複製個名貼去 Claude Code 或者 Codex，就可以叫 AI 喺預覽頁框返個元件畀你睇。睇啱咗先叫佢改程式碼。
+我整 UI Annotator 係想改網頁嗰陣，可以直接指畀 AI 睇我想改邊個位。佢係一個 MCP server，駁到 Claude Code 同 Codex。你喺本機預覽頁撳一下想改嘅元件，將個名貼去對話，AI 就可以喺瀏覽器框返畀你睇。
 
-例如設定頁有三粒「編輯」掣，你想將其中一粒移近電郵地址少少。喺預覽頁開 **Inspect**，撳電郵地址隔籬嗰粒掣。假設複製到嘅名係 `edit-email`，你可以咁同 AI 講。
+例如設定頁有三粒掣，粒粒都寫住「編輯」，我淨係想郁電郵地址隔籬嗰粒。
+
+我會開 **Inspect**，撳一撳嗰粒掣。譬如複製到嘅名係 `edit-email`，我就會同 AI 講
 
 > 幫我框住 `edit-email` 畀我睇下先
 
-見到電郵地址隔籬嗰粒掣閃一閃，就可以叫佢改。
+見到啱嗰粒閃一閃，我就接住講
 
-> 將粒掣移近電郵地址，留返 8 px 空位就得。另外兩粒唔使郁。
+> 係呀就係呢粒，幫我移近電郵地址少少，中間留返 8 px 就得。另外嗰兩粒唔使郁
 
 用返平時嘅瀏覽器同 terminal 就得，唔使裝 extension，亦唔使喺個 project 加 library 或者買指定嘅 IDE。
 

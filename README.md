@@ -2,17 +2,19 @@
 
 [English](README.md) · [廣東話](https://github.com/mcpware/ui-annotator-mcp/blob/main/README.zh-HK.md) · [v0.2.0](https://github.com/mcpware/ui-annotator-mcp/tree/v0.2.0) · [MIT license](https://github.com/mcpware/ui-annotator-mcp/blob/main/LICENSE)
 
-UI Annotator is an MCP server for Claude Code and Codex. It lets you pick the part of a local web page you want to change. Copy the element’s name into the chat and your assistant can highlight it in your browser. You can check it’s the right one before asking the assistant to edit your code.
+I made UI Annotator so I could point to something on a web page and show the AI which bit I wanted to change. It’s an MCP server for Claude Code and Codex. You click an element in a local preview, paste its name into the chat and the AI can highlight it back in your browser.
 
-For example, your settings page has three **Edit** buttons. You want to move one a little closer to the email address. Turn on **Inspect** in the preview and click the button beside the email address. Say the name you copied is `edit-email`. Paste it into the chat like this.
+For example, say there are three **Edit** buttons on the settings page. I only want to move the one next to my email address, the other two are fine.
 
-> Can you highlight `edit-email` first?
+I turn on **Inspect** and click that button. If it copies `edit-email`, I’d start with this.
 
-When you see that button flash, tell your assistant how you want it to look.
+> can you highlight `edit-email` for me first?
 
-> Move it closer to the email address, leave 8 px between them. Keep the other two buttons where they are.
+Once I see the right button flash I just carry on in the same chat.
 
-You can use your usual browser and terminal. You don’t need a browser extension, a library in your app or a paid IDE.
+> Yeah that one, move it a bit closer to the email address. Leave 8 px between them. Leave the other two where they are
+
+You can keep using your usual browser and terminal. You don’t need a browser extension, a library in your app or a paid IDE.
 
 ![Hover labels and the Inspect toolbar on a local web page](https://raw.githubusercontent.com/mcpware/ui-annotator-mcp/main/docs/demo.gif)
 
