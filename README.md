@@ -2,7 +2,7 @@
 
 **Point out exactly what to change on a web page with Claude Code or Codex.**
 
-[English](README.md) · [廣東話](https://github.com/mcpware/ui-annotator-mcp/blob/main/README.zh-HK.md) · [npm](https://www.npmjs.com/package/@mcpware/ui-annotator) · [MIT license](https://github.com/mcpware/ui-annotator-mcp/blob/main/LICENSE)
+[English](README.md) · [廣東話](https://github.com/mcpware/ui-annotator-mcp/blob/main/README.zh-HK.md) · [v0.2.0](https://github.com/mcpware/ui-annotator-mcp/tree/v0.2.0) · [MIT license](https://github.com/mcpware/ui-annotator-mcp/blob/main/LICENSE)
 
 Say your settings page has three **Edit** buttons. You want to move the one beside your email address. Hover over it to see its name, then ask your coding assistant to highlight it back to you.
 
@@ -10,7 +10,7 @@ Say your settings page has three **Edit** buttons. You want to move the one besi
 
 Once you see the right button flash, you can be specific about the layout.
 
-> Move it next to the email address and leave 8 px between them. Keep the other two buttons where they are.
+> Reduce the gap between the email address and the button to 8 px. Keep the other two buttons where they are.
 
 UI Annotator gives you and your assistant a shared way to identify elements. Your coding assistant edits the files. You can keep using your terminal and browser without installing a browser extension, adding a library to your app or paying for a particular IDE.
 
@@ -18,18 +18,20 @@ UI Annotator gives you and your assistant a shared way to identify elements. You
 
 ## Connect your coding assistant
 
+These commands install v0.2.0 directly from GitHub. The npm package is still on v0.1.6.
+
 Use Node.js 22.12 or newer. Start your web app locally and choose one command for your MCP client.
 
 **Claude Code**
 
 ```sh
-claude mcp add ui-annotator -- npx -y @mcpware/ui-annotator@latest
+claude mcp add ui-annotator -- npx -y https://github.com/mcpware/ui-annotator-mcp/archive/refs/tags/v0.2.0.tar.gz
 ```
 
 **Codex CLI**
 
 ```sh
-codex mcp add ui-annotator -- npx -y @mcpware/ui-annotator@latest
+codex mcp add ui-annotator -- npx -y https://github.com/mcpware/ui-annotator-mcp/archive/refs/tags/v0.2.0.tar.gz
 ```
 
 1. Start a new chat and ask: “Use UI Annotator to open http://localhost:3000/settings.” Replace that address with your local page.
@@ -37,12 +39,12 @@ codex mcp add ui-annotator -- npx -y @mcpware/ui-annotator@latest
 3. Hover over an element to see its name, CSS selector and size. Turn on **Inspect** and click to copy its name or, for duplicate names, its unique selector. Turn Inspect off to use the page normally.
 4. Ask the assistant to highlight the element before editing. If two buttons have the same name, use the CSS selector shown under the name.
 
-For other MCP clients, set the stdio command to `npx` and the arguments to `["-y", "@mcpware/ui-annotator@latest"]`.
+For other MCP clients, set the stdio command to `npx` and the arguments to `["-y", "https://github.com/mcpware/ui-annotator-mcp/archive/refs/tags/v0.2.0.tar.gz"]`.
 
 ### Try the labels without an AI assistant
 
 ```sh
-npx -y @mcpware/ui-annotator@latest --url http://localhost:3000/settings
+npx -y https://github.com/mcpware/ui-annotator-mcp/archive/refs/tags/v0.2.0.tar.gz --url http://localhost:3000/settings
 ```
 
 Open the printed link. Press Ctrl+C to stop the preview. This mode lets you inspect and copy labels without an MCP client.

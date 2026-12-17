@@ -2,7 +2,7 @@
 
 **用 Claude Code 或者 Codex 改網頁，指畀 AI 睇你想改邊個位。**
 
-[English](README.md) · 廣東話 · [npm](https://www.npmjs.com/package/@mcpware/ui-annotator) · [MIT 授權](LICENSE)
+[English](README.md) · 廣東話 · [v0.2.0](https://github.com/mcpware/ui-annotator-mcp/tree/v0.2.0) · [MIT 授權](LICENSE)
 
 假設設定頁有三粒「編輯」掣，你淨係想郁電郵地址隔籬嗰粒。將滑鼠移過去，就睇到佢叫咩名。你可以叫 AI 先圈返出嚟畀你睇。
 
@@ -10,7 +10,7 @@
 
 見到啱嗰粒掣閃一閃，再講你想點改就得。
 
-> 將粒掣搬到電郵地址右邊，中間隔 8 px。另外兩粒掣唔好郁。
+> 將電郵地址同粒掣之間嘅距離收窄到 8 px。另外兩粒掣唔好郁。
 
 UI Annotator 幫你同 AI 認清楚講緊邊個元件，改檔案就由你嘅 coding assistant 負責。平時用開 terminal 寫嘢，可以繼續用自己嘅瀏覽器，唔使裝 extension、改 app 嘅程式碼或者訂閱指定 IDE。
 
@@ -18,18 +18,20 @@ UI Annotator 幫你同 AI 認清楚講緊邊個元件，改檔案就由你嘅 co
 
 ## 駁去 Claude Code 或 Codex CLI
 
+下面啲指令會直接由 GitHub 安裝 v0.2.0。npm 暫時仲係 v0.1.6。
+
 先裝好 Node.js 22.12 或以上版本，喺本機開好你個網站，再揀返你用緊嗰個工具。
 
 **Claude Code**
 
 ```sh
-claude mcp add ui-annotator -- npx -y @mcpware/ui-annotator@latest
+claude mcp add ui-annotator -- npx -y https://github.com/mcpware/ui-annotator-mcp/archive/refs/tags/v0.2.0.tar.gz
 ```
 
 **Codex CLI**
 
 ```sh
-codex mcp add ui-annotator -- npx -y @mcpware/ui-annotator@latest
+codex mcp add ui-annotator -- npx -y https://github.com/mcpware/ui-annotator-mcp/archive/refs/tags/v0.2.0.tar.gz
 ```
 
 1. 開個新對話，同 AI 講「用 UI Annotator 開 http://localhost:3000/settings」。記得換成你個網站嘅本機網址。
@@ -37,12 +39,12 @@ codex mcp add ui-annotator -- npx -y @mcpware/ui-annotator@latest
 3. 滑鼠移到元件上面，就見到個名、CSS selector 同尺寸。撳 **Inspect** 再撳個元件就可以複製個名。同名時會自動複製獨立嘅 selector。想正常操作個網站就關返 Inspect。
 4. 叫 AI 標示個元件畀你確認。如果有幾粒掣同名，就用個名下面嗰行 CSS selector。
 
-其他 MCP client 可以用 stdio，指令填 `npx`，參數填 `["-y", "@mcpware/ui-annotator@latest"]`。
+其他 MCP client 可以用 stdio，指令填 `npx`，參數填 `["-y", "https://github.com/mcpware/ui-annotator-mcp/archive/refs/tags/v0.2.0.tar.gz"]`。
 
 ### 自己試用
 
 ```sh
-npx -y @mcpware/ui-annotator@latest --url http://localhost:3000/settings
+npx -y https://github.com/mcpware/ui-annotator-mcp/archive/refs/tags/v0.2.0.tar.gz --url http://localhost:3000/settings
 ```
 
 開 terminal 顯示嘅連結就可以睇同複製標籤。撳 Ctrl+C 結束。呢個模式唔使接 AI。
